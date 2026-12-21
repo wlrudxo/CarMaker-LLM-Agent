@@ -49,6 +49,11 @@ foreach ($case in $cases) {
     $failed = $false
     try { Ensure-PythonPackage 'fake-python.exe' } catch { $failed = $true }
     if ($failed -ne $case.Fails) { throw "$($case.Name): unexpected success/failure" }
+    $expectedProbe = '-c "import fastapi, uvicorn, app.main"'
+    if ($Calls[0] -cne $expectedProbe -or
+        ($case.Install -and $case.Pip -eq 0 -and $Calls[2] -cne $expectedProbe)) {
+        throw "$($case.Name): Python -c must receive the entire import as one quoted argument"
+    }
     $pipCalls = @($Calls | Where-Object { $_ -match 'pip install' }).Count
     if ($pipCalls -ne [int]$case.Install) { throw "$($case.Name): install decision mismatch" }
     if ($case.Fails -or -not $case.Install) {

@@ -59,9 +59,11 @@ function Ensure-PythonPackage($PythonExe) {
   $stampPath = Join-Path $PythonApiDir '.editable-install.stamp'
   $pyprojectPath = Join-Path $PythonApiDir 'pyproject.toml'
 
+  # Start-Process joins arguments with spaces, so quote the entire -c program.
+  $probeArgs = '-c "import fastapi, uvicorn, app.main"'
   $importReady = $false
   try {
-    $probe = Start-Process -FilePath $PythonExe -ArgumentList @('-c', 'import fastapi, uvicorn, app.main; print("ok")') -WorkingDirectory $PythonApiDir -Wait -PassThru -WindowStyle Hidden
+    $probe = Start-Process -FilePath $PythonExe -ArgumentList $probeArgs -WorkingDirectory $PythonApiDir -Wait -PassThru -WindowStyle Hidden
     $importReady = ($probe.ExitCode -eq 0)
   } catch {
     $importReady = $false
@@ -87,7 +89,7 @@ function Ensure-PythonPackage($PythonExe) {
   if ($proc.ExitCode -ne 0) {
     throw 'pip install -e . failed'
   }
-  $probe = Start-Process -FilePath $PythonExe -ArgumentList @('-c', 'import fastapi, uvicorn, app.main; print("ok")') -WorkingDirectory $PythonApiDir -Wait -PassThru -WindowStyle Hidden
+  $probe = Start-Process -FilePath $PythonExe -ArgumentList $probeArgs -WorkingDirectory $PythonApiDir -Wait -PassThru -WindowStyle Hidden
   if ($probe.ExitCode -ne 0) {
     throw 'Python API import check failed after installation; install stamp preserved'
   }
